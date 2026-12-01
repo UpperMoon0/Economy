@@ -32,6 +32,7 @@ SERVER_BOOT_MARKERS = (
     "Starting minecraft server",
 )
 CRITICAL_RUNTIME_MARKERS = (
+    "OutOfMemoryError",
     "Critical injection failure",
     "InjectionError",
     "InvalidInjectionException",
@@ -159,10 +160,19 @@ class OutputPump:
         return None
 
     def wait_for_server_ready(self, setup_timeout: int, ready_timeout: int) -> str | None:
+        return self.wait_for_after_setup(SERVER_READY_MARKERS, SERVER_BOOT_MARKERS,
+                                         setup_timeout, ready_timeout)
+
+    def wait_for_after_setup(self, markers: tuple[str, ...], boot_markers: tuple[str, ...],
+                             setup_timeout: int, ready_timeout: int, *,
+                             connect_markers: tuple[str, ...] = ()) -> str | None:
+        """Bound Gradle setup, game boot, and the actual network join separately."""
         setup_deadline = time.monotonic() + setup_timeout
         ready_deadline: float | None = None
+        startup_deadline: float | None = None
         while True:
-            deadline = ready_deadline if ready_deadline is not None else setup_deadline
+            deadline = ready_deadline if ready_deadline is not None else (
+                startup_deadline if startup_deadline is not None else setup_deadline)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return None
@@ -173,9 +183,16 @@ class OutputPump:
             except queue.Empty:
                 continue
             self._check(line)
-            if any(marker in line for marker in SERVER_READY_MARKERS):
+            if any(marker in line for marker in markers):
                 return line
-            if ready_deadline is None and any(marker in line for marker in SERVER_BOOT_MARKERS):
+            if ready_deadline is None and startup_deadline is None and any(
+                    marker in line for marker in boot_markers):
+                if connect_markers:
+                    startup_deadline = time.monotonic() + setup_timeout
+                else:
+                    ready_deadline = time.monotonic() + ready_timeout
+            if connect_markers and ready_deadline is None and any(
+                    marker in line for marker in connect_markers):
                 ready_deadline = time.monotonic() + ready_timeout
 
     def contains(self, marker: str) -> bool:
@@ -188,6 +205,22 @@ def gradle(root: Path, task: str) -> list[str]:
         str(wrapper), task, "--no-daemon", "--console=plain", "--max-workers=4", "--build-cache",
         "-Dorg.gradle.jvmargs=-Xmx2048m",
     ]
+
+
+def prepared_commands(root: Path, target: str, setup_timeout: int) -> tuple[list[str], list[str]]:
+    """Use the protected CI launcher when supplied; retain local developer runs."""
+    server = gradle(root, f":{target}:runLiveJoinTestServer")
+    client = gradle(root, f":{target}:runLiveJoinTestClient")
+    helper = os.environ.get("NSTUT_DIRECT_JAVA_HELPER")
+    if helper:
+        import runpy
+        capture = runpy.run_path(helper)["capture"]
+        # Gradle preparation runs serially; the game JVMs overlap, not Gradle.
+        server = capture(root, [x.replace("--max-workers=4", "--max-workers=1") for x in server],
+                         role="server", timeout=max(2400, setup_timeout))
+        client = capture(root, [x.replace("--max-workers=4", "--max-workers=1") for x in client],
+                         role="client", timeout=max(2400, setup_timeout))
+    return server, client
 
 
 def start(command: list[str], root: Path) -> subprocess.Popen[str]:
@@ -253,15 +286,18 @@ def prepare(root: Path, module: Path) -> tuple[Path, Path]:
     server.mkdir(parents=True, exist_ok=True)
     client.mkdir(parents=True, exist_ok=True)
     (server / "eula.txt").write_text("eula=true\n", encoding="utf-8")
-    (server / "server.properties").write_text(
+    properties = (
         "online-mode=false\nserver-port=25575\nlevel-name=live-join-world\n"
         "motd=Economy live join test\nspawn-protection=0\n"
-        "view-distance=3\nsimulation-distance=3\ngenerate-structures=false\n",
-        encoding="utf-8",
+        "view-distance=3\nsimulation-distance=3\ngenerate-structures=false\n"
     )
+    if module.name in {"fabric-1.20.1", "forge-1.20.1"}:
+        # Keep both resource-constrained 1.20.1 live-join fixtures from generating terrain during login.
+        properties += "level-type=minecraft:flat\n"
+    (server / "server.properties").write_text(properties, encoding="utf-8")
     (client / "options.txt").write_text(
         "narrator:0\nnarratorHotkey:false\nonboardAccessibility:false\n"
-        "skipMultiplayerWarning:true\nrenderDistance:3\nsimulationDistance:3\n"
+        "skipMultiplayerWarning:true\nrenderDistance:3\nsimulationDistance:5\n"
         "maxFps:60\nenableVsync:false\npauseOnLostFocus:false\n",
         encoding="utf-8",
     )
@@ -297,7 +333,8 @@ def run_target(root: Path, target: str, timeout: int, setup_timeout: int) -> Non
     # The run task owns compilation for this runtime. CI may have built the target
     # already; Gradle then reuses those outputs rather than performing a duplicate
     # explicit :classes/build invocation here.
-    server = start(gradle(root, f":{target}:runLiveJoinTestServer"), root)
+    server_command, prepared_client = prepared_commands(root, target, setup_timeout)
+    server = start(server_command, root)
     server_output = OutputPump(server, f"{target}/server", server_log)
     client: subprocess.Popen[str] | None = None
     try:
@@ -307,7 +344,7 @@ def run_target(root: Path, target: str, timeout: int, setup_timeout: int) -> Non
             if server_output.wait_for((ECONOMY_SERVER_READY_MARKER,), 20) is None:
                 raise RuntimeError(f"{target}: server booted without completing Economy runtime binding")
 
-        client_command = gradle(root, f":{target}:runLiveJoinTestClient")
+        client_command = prepared_client
         if os.name != "nt" and not os.environ.get("DISPLAY"):
             xvfb = shutil.which("xvfb-run")
             if xvfb is None:
@@ -318,7 +355,14 @@ def run_target(root: Path, target: str, timeout: int, setup_timeout: int) -> Non
         for attempt in range(1, CLIENT_SETUP_ATTEMPTS + 1):
             client = start(client_command, root)
             client_output = OutputPump(client, f"{target}/client", client_log)
-            if client_output.wait_for((PASS_MARKER,), timeout) is not None:
+            # Cold Gradle setup and client resource loading each have bounded
+            # budgets. Start the real join deadline at the local connect attempt.
+            if client_output.wait_for_after_setup(
+                    (PASS_MARKER,), (f"> Task :{target}:runLiveJoinTestClient",
+                                     "Launching prepared game JVM directly"),
+                    setup_timeout, timeout,
+                    connect_markers=("Connecting to 127.0.0.1, 25575",
+                                     "Connecting to 127.0.0.1:25575")) is not None:
                 break
 
             client_exit = client.poll()
@@ -377,7 +421,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=360,
                         help="seconds allowed for Minecraft readiness/client join after game startup")
     parser.add_argument("--setup-timeout", type=int, default=900,
-                        help="seconds allowed for Gradle/Loom setup before the server begins booting")
+                        help="seconds allowed for Gradle/Loom setup before either game begins booting")
     args = parser.parse_args()
 
     if args.matrix:
