@@ -55,8 +55,8 @@ public class MarketNetwork {
         MarketPriceQuotes.install(itemId -> {
             try {
                 var manager = Economy.getOrderManager();
-                return manager == null ? java.util.Optional.empty()
-                        : java.util.Optional.ofNullable(getGlobalPrice(manager, itemId));
+                return manager == null || com.nstut.economy.api.EconomyApi.serverLevel().isEmpty() ? java.util.Optional.empty()
+                        : com.nstut.economy.trading.ItemPriceQuotation.quote(manager, itemId);
             } catch (RuntimeException notReady) {
                 return java.util.Optional.empty();
             }

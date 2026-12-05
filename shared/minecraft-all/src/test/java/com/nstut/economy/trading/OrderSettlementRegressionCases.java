@@ -40,6 +40,38 @@ public abstract class OrderSettlementRegressionCases {
         return new ItemCommodity(BuiltInRegistries.ITEM.getKey(Items.IRON_INGOT), Items.IRON_INGOT, BigDecimal.ZERO);
     }
 
+    @Test void itemQuotationUsesTypedBookWithoutGlobalEnumeration() {
+        OrderManager indexed = new OrderManager() {
+            @Override public java.util.List<Order> getAllOrders() {
+                throw new AssertionError("Quotation must not scan the global book");
+            }
+        };
+        var item = iron();
+        var fluid = new FluidCommodity(BuiltInRegistries.ITEM.getKey(Items.IRON_INGOT), Fluids.WATER, BigDecimal.ZERO);
+        indexed.createServerSellOrder(fluid, 1000, BigDecimal.ONE);
+        assertTrue(ItemPriceQuotation.quote(indexed, item.getId().toString()).isEmpty());
+        indexed.createServerBuyOrder(item, 1, new BigDecimal("7"));
+        indexed.createServerBuyOrder(item, 1, new BigDecimal("8"));
+        assertEquals(new BigDecimal("8"), ItemPriceQuotation.quote(indexed, item.getId().toString()).orElseThrow());
+        indexed.createServerSellOrder(item, 1, new BigDecimal("20"));
+        indexed.createServerSellOrder(item, 1, new BigDecimal("10"));
+        assertEquals(BigDecimal.TEN, ItemPriceQuotation.quote(indexed, item.getId().toString()).orElseThrow());
+    }
+
+    @Test void itemQuotationFiltersTradeTypeBeforeLimit() {
+        var data = new com.nstut.economy.data.EconomyTradeData();
+        var id = "minecraft:iron_ingot";
+        var seller = UUID.randomUUID();
+        // Use the actual ledger storage without replacing the server's static binding.
+        data.recordTrade(id, "ITEM", new BigDecimal("12"), 1, buyer, seller);
+        data.recordTrade(id, "FLUID", BigDecimal.ONE, 1000, buyer, seller);
+        var key = new com.nstut.economy.api.CommodityKey(
+                com.nstut.economy.api.ICommodity.ITEM_TYPE, com.nstut.economy.api.EconomyId.parse(id));
+        assertEquals("12", com.nstut.economy.data.TradeLedger.recentTrades(data, key, 1).get(0).price);
+        assertTrue(com.nstut.economy.data.TradeLedger.recentTrades(data,
+                new com.nstut.economy.api.CommodityKey(com.nstut.economy.api.ICommodity.ENERGY_TYPE, key.commodityId()), 1).isEmpty());
+    }
+
     @Test void cancelEditAndRecursiveExecutionAreRejectedDuringPayment() {
         accounts.getOrCreatePlayerAccount(buyer).credit(BigDecimal.TEN, null);
         Order sell = manager.createServerSellOrder(iron(), 2, BigDecimal.ONE);
