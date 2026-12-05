@@ -670,7 +670,10 @@ public class OrderManager implements IOrderManager {
     }
     @Override public List<Order> getOrders(ICommodity commodity) { return getAllOrders(commodity); }
     public List<Order> getAllOrders(ICommodity commodity) {
-        return commodityIndex.getOrDefault(CommodityKey.of(commodity), Collections.emptyList()).stream().filter(Order::isValid).collect(Collectors.toList());
+        return getAllOrders(CommodityKey.of(commodity));
+    }
+    public List<Order> getAllOrders(CommodityKey key) {
+        return commodityIndex.getOrDefault(key, Collections.emptyList()).stream().filter(Order::isValid).collect(Collectors.toList());
     }
     public List<Order> getAllOrders() {
         return orders.values().stream().filter(Order::isValid).sorted(Comparator.comparing(Order::getCreatedAt).reversed()).collect(Collectors.toList());
