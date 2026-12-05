@@ -49,7 +49,7 @@ public abstract class OrderSettlementRegressionCases {
         var item = iron();
         var fluid = new FluidCommodity(BuiltInRegistries.ITEM.getKey(Items.IRON_INGOT), Fluids.WATER, BigDecimal.ZERO);
         indexed.createServerSellOrder(fluid, 1000, BigDecimal.ONE);
-        assertTrue(ItemPriceQuotation.quote(indexed, item.getId().toString()).isEmpty());
+        assertTrue(ItemPriceQuotation.quote(indexed, item.getId().toString(), key -> java.util.List.of()).isEmpty());
         indexed.createServerBuyOrder(item, 1, new BigDecimal("7"));
         indexed.createServerBuyOrder(item, 1, new BigDecimal("8"));
         assertEquals(new BigDecimal("8"), ItemPriceQuotation.quote(indexed, item.getId().toString()).orElseThrow());
@@ -68,6 +68,18 @@ public abstract class OrderSettlementRegressionCases {
         var key = new com.nstut.economy.api.CommodityKey(
                 com.nstut.economy.api.ICommodity.ITEM_TYPE, com.nstut.economy.api.EconomyId.parse(id));
         assertEquals("12", com.nstut.economy.data.TradeLedger.recentTrades(data, key, 1).get(0).price);
+        var book = new OrderManager();
+        var fluid = new FluidCommodity(BuiltInRegistries.ITEM.getKey(Items.IRON_INGOT), Fluids.WATER, BigDecimal.ZERO);
+        book.createServerSellOrder(fluid, 1000, BigDecimal.ONE);
+        assertEquals(new BigDecimal("12"), ItemPriceQuotation.quote(book, id,
+                requested -> com.nstut.economy.data.TradeLedger.recentTrades(data, requested, 1)).orElseThrow());
+        var fluidOnly = new com.nstut.economy.data.EconomyTradeData();
+        fluidOnly.recordTrade(id, "economy:fluid", BigDecimal.ONE, 1000, buyer, seller);
+        assertTrue(ItemPriceQuotation.quote(book, id,
+                requested -> com.nstut.economy.data.TradeLedger.recentTrades(fluidOnly, requested, 1)).isEmpty());
+        data.recordTrade(id, "economy:item", new BigDecimal("14"), 1, buyer, seller);
+        assertEquals(new BigDecimal("14"), ItemPriceQuotation.quote(book, id,
+                requested -> com.nstut.economy.data.TradeLedger.recentTrades(data, requested, 1)).orElseThrow());
         assertTrue(com.nstut.economy.data.TradeLedger.recentTrades(data,
                 new com.nstut.economy.api.CommodityKey(com.nstut.economy.api.ICommodity.ENERGY_TYPE, key.commodityId()), 1).isEmpty());
     }

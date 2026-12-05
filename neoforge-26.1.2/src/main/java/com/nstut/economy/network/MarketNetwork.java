@@ -44,7 +44,7 @@ public class MarketNetwork {
             Identifier.fromNamespaceAndPath(Economy.MOD_ID, "market_v4"));
 
     public static void init() {
-        // Expose the existing Market quotation logic to addons without leaking
+        // Expose the typed item quotation to addons without leaking
         // OrderManager/TradeLedger implementation types into the public API.
         MarketPriceQuotes.install(itemId -> {
             try {

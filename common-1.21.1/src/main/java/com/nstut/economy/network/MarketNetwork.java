@@ -50,7 +50,7 @@ public class MarketNetwork {
     public static synchronized void init() {
         if (initialized) return;
         initialized = true;
-        // Expose the existing Market quotation logic to addons without leaking
+        // Expose the typed item quotation to addons without leaking
         // OrderManager/TradeLedger implementation types into the public API.
         MarketPriceQuotes.install(itemId -> {
             try {
