@@ -14,6 +14,16 @@ TARGETS = (
 
 
 class JenkinsContractTest(unittest.TestCase):
+    def test_plugin_resolution_and_preinstalled_toolchains(self):
+        settings = (ROOT / "settings.gradle").read_text(encoding="utf-8")
+        plugins = settings.split("plugins {", 1)[0]
+        self.assertLess(plugins.index("mavenCentral()"), plugins.index("maven {"))
+        self.assertNotIn("minecraftforge.net", plugins)
+        self.assertIn("https://maven.neoforged.net/releases/", plugins)
+        self.assertIn("includeGroupAndSubgroups 'net.minecraftforge'", plugins)
+        properties = (ROOT / "gradle.properties").read_text(encoding="utf-8")
+        self.assertIn("org.gradle.java.installations.fromEnv=JAVA_HOME_17,JAVA_HOME_21,JAVA_HOME_25", properties)
+
     def test_only_central_jenkins_runs_ci(self):
         self.assertFalse((ROOT / "Jenkinsfile").exists())
         self.assertFalse(list((ROOT / ".github/workflows").glob("*.y*ml")))
