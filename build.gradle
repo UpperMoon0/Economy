@@ -20,6 +20,18 @@ allprojects {
     version = rootProject.mod_version
 
     repositories {
+        // Never resolve OpenUI from an unrelated developer Maven cache.
+        // Native Jenkins supplies an isolated, SHA-verified public Maven snapshot.
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'OpenUiRelease'
+                    url = rootProject.uri(providers.gradleProperty('nstutMaven')
+                            .getOrElse('https://nstut.cloud/maven/'))
+                }
+            }
+            filter { includeModuleByRegex 'com\\.nstut', 'openui-mc-.*' }
+        }
         mavenLocal()
         mavenCentral()
         exclusiveContent {

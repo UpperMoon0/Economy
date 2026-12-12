@@ -1,6 +1,7 @@
 package com.nstut.economy.data;
 
 import com.nstut.economy.api.EconomyEvents;
+import com.nstut.economy.api.CommodityKey;
 import com.nstut.economy.api.EconomyId;
 import com.nstut.economy.api.ICommodity;
 import com.nstut.economy.api.MarketEvents;
@@ -47,6 +48,25 @@ public final class TradeLedger {
         EconomyTradeData current = data;
         if (current == null || limit <= 0) return List.of();
         return List.copyOf(current.getTradesForItem(itemId, limit));
+    }
+
+    /** Filter full identity before applying the limit; legacy untyped records follow the existing item convention. */
+    public static List<EconomyTradeData.TradeSnapshot> getRecentTrades(CommodityKey key, int limit) {
+        return recentTrades(data, key, limit);
+    }
+
+    public static List<EconomyTradeData.TradeSnapshot> recentTrades(EconomyTradeData current, CommodityKey key, int limit) {
+        if (current == null || limit <= 0) return List.of();
+        var result = new java.util.ArrayList<EconomyTradeData.TradeSnapshot>();
+        var trades = current.getTrades();
+        for (int i = trades.size() - 1; i >= 0 && result.size() < limit; i--) {
+            var trade = trades.get(i);
+            if (!key.commodityId().toString().equals(trade.itemId)) continue;
+            try {
+                if (key.commodityTypeId().equals(typeId(trade.commodityType))) result.add(trade);
+            } catch (IllegalArgumentException ignored) { /* Unrecognized historical type. */ }
+        }
+        return List.copyOf(result);
     }
 
     public static List<EconomyTradeData.TradeSnapshot> getAllTrades() {
