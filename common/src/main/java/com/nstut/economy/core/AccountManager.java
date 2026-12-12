@@ -110,6 +110,10 @@ public class AccountManager implements IAccountManager {
         this.backingData = data;
     }
 
+    public void requireBackingStore(BalanceStore store) {
+        if (backingData != store) throw new IllegalStateException("Economy account data is not bound to this world");
+    }
+
     public void saveAll() {
         if (backingData == null) return;
         for (Map.Entry<AccountRef, BankAccount> entry : accounts.entrySet()) {

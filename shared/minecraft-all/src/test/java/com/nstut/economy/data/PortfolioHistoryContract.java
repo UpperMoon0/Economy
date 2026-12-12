@@ -16,6 +16,26 @@ abstract class PortfolioHistoryContract {
     protected abstract EconomyAccountData roundTrip(EconomyAccountData data);
     protected abstract EconomyAccountData load(CompoundTag encoded);
 
+    @Test void paymentReceiptsAndBalancesRoundTripTogether() {
+        var id = UUID.randomUUID();
+        var data = new EconomyAccountData();
+        assertTrue(data.payments().execute(id, "pay", () -> {
+            data.setBalance(id, BigDecimal.TEN);
+            return true;
+        }, () -> {}));
+        var loaded = roundTrip(data);
+        assertEquals(BigDecimal.TEN, loaded.getAccountBalances().get(AccountRef.player(id)));
+        assertTrue(loaded.payments().execute(id, "pay", () -> fail("Double debit"), () -> {}));
+    }
+
+    @Test void missingReceiptsRemainQuarantinedAfterRestart() {
+        var tag = new CompoundTag();
+        tag.putInt("PaymentReceiptCount", 1);
+        var loaded = roundTrip(load(tag));
+        assertThrows(IllegalStateException.class, () ->
+                loaded.payments().execute(UUID.randomUUID(), "pay", () -> fail("Uncertain"), () -> {}));
+    }
+
     @Test void incompleteKnownOnlyMarksNeverBecomeLegacyFallbackAfterRefreshOrRestart() {
         UUID id = UUID.randomUUID();
         for (AccountRef account : java.util.List.of(AccountRef.player(id), AccountRef.team(id))) {

@@ -1,7 +1,10 @@
 package com.nstut.forge.gametest;
 
 import com.nstut.Economy;
+import com.nstut.economy.api.DurablePayments;
 import com.nstut.economy.api.EconomyApi;
+import com.nstut.economy.core.TransactionContext;
+import com.nstut.economy.data.EconomyAccountData;
 import com.nstut.economy.api.EconomyId;
 import com.nstut.economy.api.ICommodity;
 import com.nstut.economy.api.IOrder;
@@ -43,6 +46,40 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class EconomyGameTests {
     private EconomyGameTests() {
+    }
+
+    @GameTest(template = "economy_gametest_empty", timeoutTicks = 40)
+    public static void durablePaymentReceiptsAndBalancesReachDiskTogether(GameTestHelper helper) {
+        UUID player = UUID.randomUUID();
+        var accounts = EconomyApi.accounts();
+        var user = accounts.getOrCreatePlayerAccount(player);
+        var server = accounts.getServerAccount();
+        var balanceBefore = user.getBalance();
+        var serverBefore = server.getBalance();
+        var mint = TransactionContext.adminGive("durable credit");
+        var debit = TransactionContext.transfer("durable escrow", player);
+        var refund = TransactionContext.transfer("durable refund", player);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            helper.assertTrue(DurablePayments.mint(mint.getTransactionId(), player, BigDecimal.TEN, mint), "Mint failed");
+            helper.assertTrue(DurablePayments.pay(debit.getTransactionId(), player, null, BigDecimal.TEN, debit), "Debit failed");
+            helper.assertTrue(DurablePayments.pay(refund.getTransactionId(), null, player, BigDecimal.ONE, refund), "Refund failed");
+        }
+        helper.assertTrue(DurablePayments.completed(mint.getTransactionId()), "Missing mint receipt");
+        var file = helper.getLevel().getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                .resolve("data/economy_accounts.dat");
+        try {
+            var nbt = net.minecraft.nbt.NbtIo.readCompressed(file.toFile());
+            var data = EconomyAccountData.load(nbt.getCompound("data"));
+            helper.assertTrue(data.getBalance(player).compareTo(balanceBefore.add(BigDecimal.ONE)) == 0, "Incorrect player balance");
+            helper.assertTrue(data.getAccountBalances().get(server.getAccountRef())
+                    .compareTo(serverBefore.add(BigDecimal.valueOf(9))) == 0, "Incorrect escrow balance");
+            for (var tx : java.util.List.of(mint, debit, refund)) {
+                helper.assertTrue(data.payments().completed(tx.getTransactionId(), () -> {}), "Missing persisted receipt");
+            }
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException("Unable to read durable payments checkpoint", ex);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "economy_gametest_empty", timeoutTicks = 40)

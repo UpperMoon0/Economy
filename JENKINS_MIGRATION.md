@@ -11,21 +11,21 @@ tracked in [KAN-71](https://nstut.atlassian.net/browse/KAN-71).
 - Reviewed central `NsTut-CICD/jenkins/migration/economy/Economy.CI.Jenkinsfile`
   runs on a qualified general Linux container with the 4 GiB worker and
   physical-memory admission labels, without a privileged Docker socket
-  or publishing credentials. The repository Jenkinsfile is not the
-  authority for host admission or release.
+  or publishing credentials. The obsolete repository Jenkinsfile was removed.
 - `full` runs exact-source admission, Python and OpenUI dependency checks,
   pinned Maven bootstrap, shared JVM tests, Forge GameTest, five native
   loader builds and five actual client/server joins. Failures prevent a
   successful release bundle. A successful full run archives the five
   exact-version production JARs, SHA-256 checksums and provenance.
-- The immutable Economy `openui_version` determines the reviewed exact
-  OpenUI source: 0.0.13 at
-  `1c44920fcc40e486ec5edf1cf82b98c1b633d5bd` or 0.0.16 at
-  `40bb62363c705bd18221ef02f0e3e5605777e28c`. No floating coordinate.
-  The reviewed build-only Foojay compatibility shim preserves runtime source.
-  The pinned Maven cache uses exact pin, recipe, JDK and artifact hashes,
-  with separate main and owner-PR workspace slots; manual and tag runs
-  remain cold. A missing cache rebuilds the pinned dependency.
+- Gradle resolves OpenUI 0.0.20 from [public Maven](https://nstut.cloud/maven/).
+  Native CI verifies the release for commit
+  `17bb72160f4bee3a8647c25abef8aa8e3c7749b0` and all seven coordinates before
+  setting `ORG_GRADLE_PROJECT_nstutMaven` to the isolated repository. A verified
+  cache may supply the same bytes. A cache miss requires a verified download.
+  No OpenUI source build is allowed for this version.
+- The full matrix also archives a separate Economy Maven bundle for addon
+  validation, including the Forge development classifier and a SHA-256
+  manifest tied to the source, control revision and native build number.
 - The protected HMAC dispatcher admits canonical main pushes, tags and
   same-repository owner PRs. A signed host source attestation, immutable
   source SHA and reviewed central control are required; external fork PRs

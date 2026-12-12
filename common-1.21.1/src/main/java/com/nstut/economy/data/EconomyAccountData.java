@@ -21,6 +21,34 @@ import java.util.UUID;
 
 public class EconomyAccountData extends SavedData implements com.nstut.economy.core.BalanceStore {
 
+    private final com.nstut.economy.core.PaymentLedger payments = new com.nstut.economy.core.PaymentLedger();
+
+    private transient boolean verifiedPayments;
+
+    public com.nstut.economy.core.PaymentLedger payments() {
+        if (!verifiedPayments && portfolioLevel != null) {
+            PaymentCheckpoint.verify(paymentPath(), payments);
+            verifiedPayments = true;
+        }
+        return payments;
+    }
+
+    private java.nio.file.Path paymentPath() {
+        var level = portfolioLevel;
+        if (level == null || !level.getServer().isSameThread())
+            throw new IllegalStateException("Payment checkpoint needs the active overworld");
+        var root = level.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        var folder = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+        return folder.resolve(NAME + ".dat");
+    }
+
+    public void checkpointPayments() {
+        var path = paymentPath();
+        setDirty();
+        PaymentCheckpoint.save(path, save(new CompoundTag(), portfolioLevel.registryAccess()), payments);
+        setDirty(false);
+    }
+
     private static final String NAME = "economy_accounts";
 
     private final com.nstut.economy.core.PortfolioStoreCache portfolioStores = new com.nstut.economy.core.PortfolioStoreCache(this::setDirty);
@@ -397,6 +425,9 @@ public class EconomyAccountData extends SavedData implements com.nstut.economy.c
     public static EconomyAccountData load(CompoundTag tag, HolderLookup.Provider registries) {
         EconomyAccountData data = new EconomyAccountData();
         readTeamWallets(tag, data);
+        var payments = tag.getCompound(PaymentCheckpoint.KEY);
+        PaymentCheckpoint.readReceipts(data.payments, payments.getAllKeys(), payments::getString,
+                tag.getInt("PaymentReceiptCount"));
         data.portfolioStores.decode(tag.getByteArray("PortfolioStores"));
         CompoundTag balancesTag = tag.getCompound("Balances");
         for (String key : balancesTag.getAllKeys()) {
@@ -502,6 +533,7 @@ public class EconomyAccountData extends SavedData implements com.nstut.economy.c
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        PaymentCheckpoint.writeReceipts(tag, payments);
         writeTeamWallets(tag);
         tag.putByteArray("PortfolioStores", portfolioStores.encode());
         CompoundTag balancesTag = new CompoundTag();
