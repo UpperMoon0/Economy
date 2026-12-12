@@ -23,9 +23,10 @@ tracked in [KAN-71](https://nstut.atlassian.net/browse/KAN-71).
   setting `ORG_GRADLE_PROJECT_nstutMaven` to the isolated repository. A verified
   cache may supply the same bytes. A cache miss requires a verified download.
   No OpenUI source build is allowed for this version.
-- The full matrix also archives a separate Economy Maven bundle for addon
-  validation, including the Forge development classifier and a SHA-256
-  manifest tied to the source, control revision and native build number.
+- Economy Bounties downloads the five runtime JARs from the public Economy
+  GitHub release. Its central Jenkins setup verifies the release receipt,
+  source revision and SHA-256 digests against the approved lock before
+  staging the JARs in an isolated Maven repository.
 - The protected HMAC dispatcher admits canonical main pushes, tags and
   same-repository owner PRs. A signed host source attestation, immutable
   source SHA and reviewed central control are required; external fork PRs
