@@ -27,9 +27,8 @@ class JenkinsContractTest(unittest.TestCase):
     def test_only_central_jenkins_runs_ci(self):
         self.assertFalse((ROOT / "Jenkinsfile").exists())
         self.assertFalse(list((ROOT / ".github/workflows").glob("*.y*ml")))
-        docs = (ROOT / "JENKINS_MIGRATION.md").read_text(encoding="utf-8")
-        self.assertIn("jenkins/migration/economy/Economy.CI.Jenkinsfile", docs)
-        self.assertIn("jenkins/economy/native-full", docs)
+        self.assertFalse((ROOT / "JENKINS_MIGRATION.md").exists())
+        self.assertFalse((ROOT / "docs/CI-CD.md").exists())
 
     def test_all_openui_consumers_use_release_coordinates(self):
         properties = (ROOT / "gradle.properties").read_text(encoding="utf-8")
