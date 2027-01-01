@@ -6,6 +6,10 @@
 
 A modern multi-loader order-book economy for Minecraft, with physical item and fluid storage, automated order matching, portfolio tracking, and a full in-game market terminal.
 
+![Market grid with 61 active products, including Quartzite Cobble, Hydrochloric Acid and LV Electric Pistons](docs/screenshots/market.png)
+
+*On the TerraFirmaGreg server, 61 of 427 products had open orders when these screenshots were taken. Choose **Active** to see what you can trade now or **All** to include past trades. Shown in Economy 0.0.21 on Forge 1.20.1.*
+
 ## Dependency
 
 The client UI requires [OpenUI MC](https://github.com/UpperMoon0/OpenUI-MC) 0.0.20 or newer, which must be installed alongside Economy. Economy owns the market-specific screens and logic; reusable layout, widget, rendering, scrolling, and animation primitives live in OpenUI MC. Use the dependency version declared by the Economy jar or its release page.
@@ -37,9 +41,13 @@ Install the file matching both your Minecraft version and loader. A jar built fo
 - Item commodities are variant-aware: metadata/component-bearing stacks such as enchanted books, named items, or damaged tools can trade as distinct exact products while plain stacks retain base-item matching.
 - Previously traded exact item variants remain resolvable from persisted market history, so another player can open their details or place a new buy order even when no active order or matching Vault stack remains.
 
+![Hydrochloric Acid price chart showing a drop from 1,000 to 600 coins and two open sell orders](docs/screenshots/price-history.png)
+
+*Select a product to compare its price history with your open orders. Here, the price of Hydrochloric Acid fell 40%.*
+
 ### Market Terminal UI
 
-- Open the terminal through the Market block or `/economy balance`.
+- Open the terminal by right-clicking a Market block. Use `/economy balance` to check your personal balance.
 - Browse active and previously traded commodities without filling the catalog with products that have never had market activity.
 - Browse defaults to **Active**, showing products with at least one order. Switch Activity to **All** to include previously traded products with no current orders.
 - The exact-variant picker places **Status** first: **Active** (default), **Inactive** (no orders), or **All**. Browse filters which products appear, while the picker retains every variant of each visible product, including inactive siblings. Status works together with metadata search, metadata filters, and sorting; select Inactive or All to open an inactive variant and create an order.
@@ -52,6 +60,10 @@ Install the file matching both your Minecraft version and loader. A jar built fo
 - Product details, charts, active orders, history, portfolio holdings, and container statistics all understand fluid commodities.
 - Interactive price and portfolio charts include history scrolling, timestamp tooltips, and a `▶ LIVE` action.
 - Large money, item, fluid, order, and container counts share compact `k`, `m`, `b`, and `t` formatting.
+
+![New Order form with Buy Order selected for 1,000 mB of Hydrochloric Acid at a price of 600 coins](docs/screenshots/buy-order.png)
+
+*Choose **Buy Order** and enter the quantity and price. This example shows a draft for 1,000 mB of fluid before submission.*
 
 ### Vaults, Tanks, and Container Overview
 
@@ -91,6 +103,10 @@ Install the file matching both your Minecraft version and loader. A jar built fo
 
 - The former `Vaults` tab is now `Containers`.
 - Shows registered Vaults and Tanks together, including location, mode, capacity, stored item/fluid totals, and current contents. Ownership and I/O mode are clickable state chips (`? Personal/Team`, `? Both/Input Only/Output Only`) rather than action-verb buttons.
+
+![Portfolio showing net worth over time, liquid cash, and the value of stored fluids and LV Conveyor Modules](docs/screenshots/portfolio.png)
+
+*Open **Portfolio** to see how much of your net worth is in cash and how much is in storage. The list shows each holding’s quantity and value.*
 
 ### Optional Team Wallets
 
