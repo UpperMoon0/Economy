@@ -2,7 +2,7 @@
 
 **NsTut Economy** adds a player-driven economy, market, connected storage, portfolio tracking, and optional shared Team wallets across supported Fabric, Forge, and NeoForge targets.
 
-![Market grid with 61 active products, including Quartzite Cobble, Hydrochloric Acid and LV Electric Pistons](https://raw.githubusercontent.com/UpperMoon0/Economy/main/docs/screenshots/market.png)
+![Market grid with 61 active products, including Quartzite Cobble, Hydrochloric Acid and LV Electric Pistons](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/market.png)
 
 *On the TerraFirmaGreg server, 61 of 427 products had open orders when these screenshots were taken. Choose **Active** to see what you can trade now or **All** to include past trades. Shown in Economy 0.0.21 on Forge 1.20.1.*
 
@@ -28,7 +28,7 @@ The Market Terminal brings trading and account management together in one screen
 
 Open the Market Terminal by right-clicking a Market block. Use `/economy balance` to check your personal balance.
 
-![New Order form with Buy Order selected for 1,000 mB of Hydrochloric Acid at a price of 600 coins](https://raw.githubusercontent.com/UpperMoon0/Economy/main/docs/screenshots/buy-order.png)
+![New Order form with Buy Order selected for 1,000 mB of Hydrochloric Acid at a price of 600 coins](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/buy-order.png)
 
 *Choose **Buy Order** and enter the quantity and price. This example shows a draft for 1,000 mB of fluid before submission.*
 
@@ -38,7 +38,7 @@ Players choose the commodity, quantity, and price per unit. Compatible Buy and S
 
 Exact item variants with NBT/data components are distinct market commodities when their metadata differs, so pricing, holdings, and portfolio history use the same variant identity.
 
-![Hydrochloric Acid price chart showing a drop from 1,000 to 600 coins and two open sell orders](https://raw.githubusercontent.com/UpperMoon0/Economy/main/docs/screenshots/price-history.png)
+![Hydrochloric Acid price chart showing a drop from 1,000 to 600 coins and two open sell orders](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/price-history.png)
 
 *Select a product to compare its price history with your open orders. Here, the price of Hydrochloric Acid fell 40%.*
 
@@ -112,7 +112,7 @@ See `docs/TEAM_ECONOMY.md` in the repository for provider, permission, migration
 - Review completed purchases and sales in Trade History.
 - Exact item variants retain their own identity and historical valuation rather than collapsing to the base item.
 
-![Portfolio showing net worth over time, liquid cash, and the value of stored fluids and LV Conveyor Modules](https://raw.githubusercontent.com/UpperMoon0/Economy/main/docs/screenshots/portfolio.png)
+![Portfolio showing net worth over time, liquid cash, and the value of stored fluids and LV Conveyor Modules](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/portfolio.png)
 
 *Open **Portfolio** to see how much of your net worth is in cash and how much is in storage. The list shows each holding’s quantity and value.*
 
