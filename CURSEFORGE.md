@@ -2,6 +2,10 @@
 
 **NsTut Economy** adds a player-driven economy, market, connected storage, portfolio tracking, and optional shared Team wallets across supported Fabric, Forge, and NeoForge targets.
 
+![Market grid with 61 active products, including Quartzite Cobble, Hydrochloric Acid and LV Electric Pistons](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/market.png)
+
+*On the TerraFirmaGreg server, 61 of 427 products had open orders when these screenshots were taken. Choose **Active** to see what you can trade now or **All** to include past trades. Shown in Economy 0.0.21 on Forge 1.20.1.*
+
 Current source targets include Minecraft 1.20.1 (Fabric/Forge), 1.21.1 (Fabric/NeoForge), and 26.1.2 (NeoForge). Install the Economy file that matches your exact Minecraft version and loader.
 
 ## Required dependency
@@ -22,13 +26,21 @@ The Market Terminal brings trading and account management together in one screen
 - Use the account switcher to choose the **Personal** or authorized **Team** principal used by new orders, Containers, Portfolio, and Pay Player.
 - See server-side action results through consistent toasts instead of silent failures.
 
-Open the Market Terminal through a Market block or `/economy balance`.
+Open the Market Terminal by right-clicking a Market block. Use `/economy balance` to check your personal balance.
+
+![New Order form with Buy Order selected for 1,000 mB of Hydrochloric Acid at a price of 600 coins](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/buy-order.png)
+
+*Choose **Buy Order** and enter the quantity and price. This example shows a draft for 1,000 mB of fluid before submission.*
 
 ## Player-Driven Trading
 
 Players choose the commodity, quantity, and price per unit. Compatible Buy and Sell Orders match automatically. Sell Orders reserve goods from the selected principal's connected storage; purchases are delivered back into storage with free capacity.
 
 Exact item variants with NBT/data components are distinct market commodities when their metadata differs, so pricing, holdings, and portfolio history use the same variant identity.
+
+![Hydrochloric Acid price chart showing a drop from 1,000 to 600 coins and two open sell orders](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/price-history.png)
+
+*Select a product to compare its price history with your open orders. Here, the price of Hydrochloric Acid fell 40%.*
 
 Server administrators can also create server-managed orders to provide market demand or supply.
 
@@ -100,6 +112,10 @@ See `docs/TEAM_ECONOMY.md` in the repository for provider, permission, migration
 - Review completed purchases and sales in Trade History.
 - Exact item variants retain their own identity and historical valuation rather than collapsing to the base item.
 
+![Portfolio showing net worth over time, liquid cash, and the value of stored fluids and LV Conveyor Modules](https://raw.githubusercontent.com/UpperMoon0/Economy/e00d336468129cf3306907f75622c707245da510/docs/screenshots/portfolio.png)
+
+*Open **Portfolio** to see how much of your net worth is in cash and how much is in storage. The list shows each holding’s quantity and value.*
+
 ## Coins and Player Payments
 
 - Send Personal coins directly to another player.
@@ -113,7 +129,7 @@ See `docs/TEAM_ECONOMY.md` in the repository for provider, permission, migration
 
 | Command | Permission | Description |
 | --- | --- | --- |
-| `/economy balance` | Player | Legacy shorthand for your Personal balance / Market entry |
+| `/economy balance` | Player | Legacy shorthand for your Personal balance |
 | `/economy balance <personal|team> [player]` | Player / OP for another player | View an explicit Personal or current-Team balance |
 | `/economy pay <player> <amount>` | Player | Legacy Personal-payment shorthand |
 | `/economy pay personal <player> <amount>` | Player | Pay from your Personal account |
